@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fé-Evolution 19 · Gold</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --primary: #00ff88; --bg-dark: #05080f; --card-bg: #111827; --border: #1f2937; --text-sec: #9ca3af; --red: #ef4444; --orange: #f59e0b; --blue: #3b82f6; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg-dark); color: white; padding-bottom: 100px; }
+        .container { max-width: 500px; margin: auto; padding: 15px; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #0f172a; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 12px; z-index: 900; }
+        .nav-item { color: var(--text-sec); text-align: center; font-size: 0.7rem; cursor: pointer; text-decoration: none; transition: 0.3s; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i { display: block; font-size: 1.2rem; margin-bottom: 4px; }
+
+        .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .brand { font-weight: 900; font-size: 1.1rem; }
+        .brand span { color: var(--primary); }
+        #live-clock { font-size: 0.8rem; color: var(--primary); font-family: monospace; background: #1f2937; padding: 4px 8px; border-radius: 5px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+        .stat-card { background: var(--card-bg); padding: 12px 8px; border-radius: 12px; border: 1px solid var(--border); text-align: center; cursor: pointer; }
+        .stat-card h3 { font-size: 0.55rem; color: var(--text-sec); text-transform: uppercase; margin-bottom: 5px; }
+        .stat-card .value { font-size: 0.9rem; font-weight: 800; white-space: nowrap; }
+        
+        .chart-container { background: var(--card-bg); border-radius: 20px; border: 1px solid var(--border); padding: 10px; height: 160px; margin-bottom: 15px; }
+
+        .page { display: none; animation: fadeIn 0.2s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .table-section { background: var(--card-bg); border-radius: 15px; overflow: hidden; border: 1px solid var(--border); }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.7rem; min-width: 400px; }
+        th { text-align: left; padding: 10px; background: #0f172a; color: var(--text-sec); }
+        td { padding: 12px 10px; border-bottom: 1px solid #1f2937; }
+
+        .modal { position: fixed; bottom: -100%; left: 0; width: 100%; background: #111827; border-top: 3px solid var(--primary); border-radius: 25px 25px 0 0; padding: 20px; transition: 0.4s ease; z-index: 1000; max-height: 90vh; overflow-y: auto; }
+        .modal.active { bottom: 0; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; z-index: 999; }
+        
+        input, select { width: 100%; background: #1f2937; border: 1px solid #374151; color: white; padding: 12px; border-radius: 10px; margin-bottom: 12px; outline: none; }
+        label { font-size: 0.65rem; color: var(--text-sec); margin-bottom: 4px; display: block; padding-left: 5px; }
+
+        .btn { border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-add { background: var(--primary); color: #000; }
+        .btn-tool { background: #1f2937; color: white; margin-bottom: 10px; font-size: 0.8rem; border: 1px solid var(--border); }
+
+        .badge { padding: 2px 5px; border-radius: 4px; font-size: 0.55rem; font-weight: bold; text-transform: uppercase; }
+        .bg-green { background: rgba(0, 255, 136, 0.1); color: var(--primary); }
+        .bg-red { background: rgba(239, 68, 68, 0.1); color: var(--red); }
+        .bg-orange { background: rgba(245, 158, 11, 0.1); color: var(--orange); }
+        .bg-blue { background: rgba(59, 130, 246, 0.1); color: var(--blue); }
+
+        @media print {
+            body { background: white; color: black; padding: 0; }
+            .bottom-nav, .btn, .chart-container, .stats-grid, .app-header, .overlay, .modal { display: none !important; }
+            .table-section { border: 1px solid #ccc; width: 100%; }
+            table { font-size: 10pt; color: black; }
+            th { background: #eee; color: black; }
+            .print-only { display: block !important; margin-bottom: 20px; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-content">
+    <div class="print-only">
+        <h1>Relatório Fé-Evolution 19</h1>
+        <p id="print-date"></p>
+        <h2 id="print-banca"></h2>
+    </div>
+
+    <div id="page-banca" class="page active">
+        <div class="app-header">
+            <div class="brand">FÉ-<span>EVOLUTION</span> 19</div>
+            <div id="live-clock">00:00:00</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card" onclick="setInitialBank()">
+                <h3 data-lang="bank">Banca</h3>
+                <div class="value" id="val-banca">0.00</div>
+            </div>
+            <div class="stat-card">
+                <h3 data-lang="total_bets">Total Jogos</h3>
+                <div class="value" id="val-total-bets" style="color:var(--orange)">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>ROI %</h3>
+                <div class="value" id="val-roi" style="color:var(--primary)">0%</div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="mainChart"></canvas>
+        </div>
+
+        <button class="btn btn-add" onclick="openModal()"><i class="fas fa-plus-circle"></i> <span data-lang="new_entry">NOVA ENTRADA</span></button>
+
+        <div class="table-section" style="margin-top: 15px;">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-lang="date">DATA</th>
+                            <th data-lang="event">EVENTO</th>
+                            <th>STAKE</th>
+                            <th>P/L</th>
+                            <th data-lang="status">STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-calc" class="page">
+        <h2 style="margin-bottom:20px" data-lang="tools">Ferramentas</h2>
+        
+        <div style="background:var(--card-bg); padding:15px; border-radius:15px; border:1px solid var(--border); margin-bottom: 15px;">
+            <label data-lang="currency">MOEDA PRINCIPAL</label>
+            <select id="main-currency" onchange="changeCurrency(this.value)">
+                <option value="Kz">Kwanza (AOA)</option>
+                <option value="€">Euro (EUR)</option>
+                <option value="$">Dólar (USD)</option>
+                <option value="R$">Real (BRL)</option>
+            </select>
+        </div>
+
+        <div style="background:var(--card-bg); padding:15px; border-radius:15px; border:1px solid var(--border)">
+            <label data-lang="bank">BANCA PARA CÁLCULO</label>
+            <input type="number" id="c-banca" value="1000">
+            <label data-lang="risk">RISCO %</label>
+            <input type="number" id="c-risco" value="2">
+            <div style="text-align:center; padding:10px; border:1px dashed var(--primary); border-radius:10px;">
+                <span style="font-size:0.7rem; color:var(--text-sec)">STAKE RECOMENDADA:</span>
+                <h2 id="res-stake" style="color:var(--primary)">0.00</h2>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-settings" class="page">
+        <h2 style="margin-bottom:20px" data-lang="settings">Ajustes</h2>
+        
+        <button class="btn btn-tool" onclick="exportPDF()">
+            <i class="fas fa-file-pdf"></i> <span data-lang="pdf">Gerar Histórico PDF</span>
+        </button>
+
+        <button class="btn btn-tool" onclick="toggleLanguage()">
+            <i class="fas fa-language"></i> <span id="lang-btn-text">Mudar para Inglês</span>
+        </button>
+
+        <button class="btn btn-tool" style="color:var(--red); margin-top:20px" onclick="clearAllData()">
+            <i class="fas fa-sync"></i> <span data-lang="reset">Reiniciar Tudo</span>
+        </button>
+    </div>
+</div>
+
+<div class="bottom-nav">
+    <div class="nav-item active" onclick="switchPage('page-banca', this)">
+        <i class="fas fa-chart-line"></i><span data-lang="nav_bank">Banca</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('page-calc', this)">
+        <i class="fas fa-calculator"></i><span data-lang="nav_tools">Cálculo</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('page-settings', this)">
+        <i class="fas fa-cog"></i><span data-lang="nav_settings">Menu</span>
+    </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeModal()"></div>
+<div class="modal" id="modal">
+    <h3 style="margin-bottom:15px" data-lang="new_entry">Novo Registo</h3>
+    <input type="date" id="in-data">
+    <input type="text" id="in-evento" placeholder="Ex: Girabola / Premir League">
+    <input type="text" id="in-mercado" placeholder="Ex: Casa / Over 2.5">
+    <div style="display:flex; gap:10px">
+        <div style="flex:1"><label>STAKE</label><input type="number" id="in-stake"></div>
+        <div style="flex:1"><label>ODD</label><input type="number" id="in-odd"></div>
+    </div>
+    <label>STATUS</label>
+    <select id="in-status">
+        <option value="pending">⏳ Pendente</option>
+        <option value="green">✅ Green</option>
+        <option value="half-green">🏁 Meio Green</option>
+        <option value="red">❌ Red</option>
+        <option value="half-red">📉 Meio Red</option>
+        <option value="void">⚪ Devolvido / Void</option>
+    </select>
+    <button class="btn btn-add" onclick="addTrade()" data-lang="save">GUARDAR OPERAÇÃO</button>
+</div>
+
+<script>
+    let initialBank = parseFloat(localStorage.getItem('fe19_bank')) || 1000;
+    let trades = JSON.parse(localStorage.getItem('fe19_trades')) || [];
+    let currentLang = localStorage.getItem('fe19_lang') || 'pt';
+    let currency = localStorage.getItem('fe19_currency') || '€';
+    let myChart;
+
+    const translations = {
+        pt: {
+            bank: "Banca", total_bets: "Total Jogos", new_entry: "NOVA ENTRADA", date: "DATA", event: "EVENTO", status: "STATUS",
+            tools: "Calculadora", currency: "Moeda Principal", risk: "RISCO %", settings: "Menu e Ajustes",
+            reset: "Reiniciar Tudo", save: "GUARDAR OPERAÇÃO", nav_bank: "Banca", nav_tools: "Cálculos", nav_settings: "Ajustes",
+            pdf: "Exportar Histórico PDF"
+        },
+        en: {
+            bank: "Bankroll", total_bets: "Total Bets", new_entry: "NEW ENTRY", date: "DATE", event: "EVENT", status: "STATUS",
+            tools: "Calculator", currency: "Base Currency", risk: "RISK %", settings: "Settings",
+            reset: "Reset All Data", save: "SAVE TRANSACTION", nav_bank: "Bank", nav_tools: "Tools", nav_settings: "Settings",
+            pdf: "Export History to PDF"
+        }
+    };
+
+    function updateClock() {
+        document.getElementById('live-clock').innerText = new Date().toLocaleTimeString();
+    }
+    setInterval(updateClock, 1000);
+
+    function changeCurrency(val) {
+        currency = val;
+        localStorage.setItem('fe19_currency', val);
+        render();
+    }
+
+    function toggleLanguage() {
+        currentLang = currentLang === 'pt' ? 'en' : 'pt';
+        localStorage.setItem('fe19_lang', currentLang);
+        applyLanguage();
+    }
+
+    function applyLanguage() {
+        document.querySelectorAll('[data-lang]').forEach(el => {
+            el.innerText = translations[currentLang][el.getAttribute('data-lang')];
+        });
+        document.getElementById('lang-btn-text').innerText = currentLang === 'pt' ? "Switch to English" : "Mudar para Português";
+    }
+
+    function switchPage(id, el) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        el.classList.add('active');
+    }
+
+    function openModal() { document.getElementById('modal').classList.add('active'); document.getElementById('overlay').style.display='block'; }
+    function closeModal() { document.getElementById('modal').classList.remove('active'); document.getElementById('overlay').style.display='none'; }
+
+    function addTrade() {
+        const stake = parseFloat(document.getElementById('in-stake').value) || 0;
+        const odd = parseFloat(document.getElementById('in-odd').value) || 0;
+        const status = document.getElementById('in-status').value;
+        let pl = 0;
+
+        if(status === 'green') pl = stake * (odd - 1);
+        else if(status === 'half-green') pl = (stake * (odd - 1)) / 2;
+        else if(status === 'red') pl = -stake;
+        else if(status === 'half-red') pl = -(stake / 2);
+
+        trades.unshift({
+            id: Date.now(),
+            date: document.getElementById('in-data').value || new Date().toISOString().split('T')[0],
+            evento: document.getElementById('in-evento').value || 'Evento',
+            mercado: document.getElementById('in-mercado').value || 'Geral',
+            stake, odd, status, pl
+        });
+
+        localStorage.setItem('fe19_trades', JSON.stringify(trades));
+        render();
+        closeModal();
+    }
+
+    function render() {
+        const body = document.getElementById('table-body');
+        body.innerHTML = '';
+        let lucroTotal = 0, investido = 0;
+
+        trades.forEach(t => {
+            lucroTotal += t.pl;
+            if(t.status !== 'pending') investido += t.stake;
+
+            const dateStr = t.date.split('-').reverse().slice(0,2).join('/');
+            body.innerHTML += `
+                <tr>
+                    <td>${dateStr}</td>
+                    <td><b>${t.evento}</b><br><small>${t.mercado}</small></td>
+                    <td>${currency} ${t.stake.toFixed(2)}</td>
+                    <td style="color:${t.pl > 0 ? 'var(--primary)' : (t.pl < 0 ? 'var(--red)' : 'white')}">${t.status==='pending' ? '...' : t.pl.toFixed(2)}</td>
+                    <td><span class="badge bg-${t.status.includes('green')?'green':t.status.includes('red')?'red':t.status==='void'?'blue':''}">${t.status}</span></td>
+                </tr>
+            `;
+        });
+
+        const bancaAtual = initialBank + lucroTotal;
+        document.getElementById('val-banca').innerText = `${currency} ${bancaAtual.toFixed(2)}`;
+        document.getElementById('val-total-bets').innerText = trades.length;
+        document.getElementById('val-roi').innerText = investido > 0 ? ((lucroTotal/investido)*100).toFixed(1) + '%' : '0%';
+        
+        // Atualiza campos de cálculo
+        document.getElementById('main-currency').value = currency;
+        updateStakeCalc();
+        updateChart();
+    }
+
+    function updateStakeCalc() {
+        const b = parseFloat(document.getElementById('c-banca').value) || 0;
+        const r = parseFloat(document.getElementById('c-risco').value) || 0;
+        document.getElementById('res-stake').innerText = `${currency} ${(b * (r/100)).toFixed(2)}`;
+    }
+
+    function updateChart() {
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        if(myChart) myChart.destroy();
+        let curr = initialBank;
+        let pts = [initialBank];
+        [...trades].reverse().forEach(t => { if(t.status!=='pending'){ curr += t.pl; pts.push(curr); } });
+
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: pts.map((_,i)=>i), datasets: [{ data: pts, borderColor: '#00ff88', borderWidth: 2, tension: 0.3, fill: true, backgroundColor: 'rgba(0,255,136,0.05)', pointRadius: 0 }] },
+            options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { grid: { color: '#1f2937' }, ticks: { color: '#9ca3af', font: { size: 8 } } } } }
+        });
+    }
+
+    function exportPDF() {
+        document.getElementById('print-date').innerText = "Data do Relatório: " + new Date().toLocaleDateString();
+        document.getElementById('print-banca').innerText = "Banca Final: " + document.getElementById('val-banca').innerText;
+        window.print();
+    }
+
+    function clearAllData() {
+        if(confirm("Deseja apagar todos os dados permanentemente?")) { localStorage.clear(); location.reload(); }
+    }
+
+    function setInitialBank() { 
+        let v = prompt("Definir Banca Inicial:", initialBank); 
+        if(v){ initialBank=parseFloat(v); localStorage.setItem('fe19_bank', initialBank); render(); }
+    }
+
+    document.getElementById('c-banca').addEventListener('input', updateStakeCalc);
+    document.getElementById('c-risco').addEventListener('input', updateStakeCalc);
+    document.getElementById('in-data').valueAsDate = new Date();
+    
+    applyLanguage();
+    render();
+</script>
+</body>
+</html>
